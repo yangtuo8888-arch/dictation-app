@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>听写神器 · AI智能识别</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Helvetica, sans-serif;
+            background: #f0f4f8;
+            margin: 0;
+            padding: 20px 16px 40px;
+            color: #0f172a;
+        }
+        .app-container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+        .card {
+            background: white;
+            border-radius: 32px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+            padding: 20px 18px;
+            margin-bottom: 24px;
+        }
+        .card-header {
+            font-size: 1.35rem;
+            font-weight: 600;
+            margin-bottom: 18px;
+            border-left: 4px solid #3b82f6;
+            padding-left: 12px;
+        }
+        .option-group {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+        .option-btn {
+            flex: 1;
+            background: #f8fafc;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 60px;
+            padding: 12px 0;
+            font-size: 1rem;
+            font-weight: 500;
+            text-align: center;
+            cursor: pointer;
+        }
+        .option-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+        }
+        .btn {
+            background: #3b82f6;
+            border: none;
+            border-radius: 60px;
+            padding: 14px 18px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: white;
+            width: 100%;
+            cursor: pointer;
+        }
+        .btn-secondary {
+            background: #f1f5f9;
+            color: #1e293b;
+            border: 1px solid #cbd5e1;
+        }
+        .upload-area {
+            border: 2px dashed #cbd5e1;
+            border-radius: 28px;
+            padding: 24px 16px;
+            text-align: center;
+            background: #fefce8;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .upload-area.loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .grade-select {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 16px 0;
+        }
+        .grade-chip {
+            background: #f1f5f9;
+            padding: 8px 18px;
+            border-radius: 40px;
+            cursor: pointer;
+            border: 1px solid #e2e8f0;
+        }
+        .grade-chip.active {
+            background: #3b82f6;
+            color: white;
+        }
+        .word-list-preview {
+            background: #f8fafc;
+            border-radius: 28px;
+            padding: 16px;
+            margin-top: 16px;
+            max-height: 220px;
+            overflow-y: auto;
+        }
+        .word-badge {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 6px;
+            background: white;
+            border-radius: 40px;
+            padding: 6px 14px;
+            margin: 4px 6px 4px 0;
+            border: 1px solid #e2e8f0;
+        }
+        .word-badge small {
+            font-size: 0.7rem;
+            color: #3b82f6;
+        }
+        .control-bar {
+            display: flex;
+            gap: 12px;
+            margin-top: 16px;
+        }
+        .control-bar button {
+            flex: 1;
+            min-width: 0;
+        }
+        .progress-area {
+            background: #eef2ff;
+            border-radius: 28px;
+            padding: 16px;
+            margin-top: 12px;
+        }
+        .hidden {
+            display: none;
+        }
+        .feedback {
+            font-size: 0.8rem;
+            color: #475569;
+            margin-top: 8px;
+        }
+        textarea {
+            width: 100%;
+            border-radius: 24px;
+            border: 1.5px solid #e2e8f0;
+            padding: 14px 16px;
+            font-size: 1rem;
+            font-family: inherit;
+            margin-bottom: 12px;
+        }
+        .extra-info {
+            font-size: 0.75rem;
+            color: #2563eb;
+            margin-top: 4px;
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .btn-pressed {
+            transition: background 0.1s;
+            background: #fbbf24 !important;
+            color: #1e293b !important;
+            border-color: #f59e0b !important;
+        }
+        .check-result {
+            background: #f8fafc;
+            border-radius: 28px;
+            padding: 16px;
+            margin-top: 16px;
+        }
+        .check-summary {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .check-stat {
+            flex: 1;
+            text-align: center;
+            padding: 10px 8px;
+            border-radius: 20px;
+        }
+        .check-stat.total { background: #eef2ff; }
+        .check-stat.correct-stat { background: #f0fdf4; color: #16a34a; }
+        .check-stat.wrong-stat { background: #fef2f2; color: #dc2626; }
+        .check-stat .num { font-size: 1.5rem; font-weight: 700; }
+        .check-stat .label { font-size: 0.75rem; color: #64748b; margin-top: 2px; }
+        .error-item {
+            background: #fef2f2;
+            border-radius: 20px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-left: 4px solid #dc2626;
+        }
+        .error-item .correct-word {
+            font-weight: 600;
+            color: #dc2626;
+        }
+        .error-item .student-wrote {
+            color: #64748b;
+            font-size: 0.85rem;
+        }
+        .error-item .error-type {
+            font-size: 0.7rem;
+            background: #fee2e2;
+            color: #991b1b;
+            padding: 2px 10px;
+            border-radius: 20px;
+            margin-left: 8px;
+        }
+        .all-correct {
+            text-align: center;
+            padding: 20px;
+            color: #16a34a;
+            font-size: 1.2rem;
+            font-weight: 600;
+        }
+        .upload-check-area {
+            border: 2px dashed #fca5a5;
+            border-radius: 28px;
+            padding: 24px 16px;
+            text-align: center;
+            background: #fff7ed;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .upload-check-area.loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+        .upload-check-area.disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+<div class="app-container">
+    <div class="card">
+        <div class="card-header">🎙️ 听写神器 · AI精准识别</div>
+        <div class="option-group">
+            <div id="langEnglish" class="option-btn active">🇬🇧 英语听写</div>
+            <div id="langChinese" class="option-btn">🇨🇳 中文听写</div>
+        </div>
+        <div class="feedback">✨ 每个词语朗读两遍，间隔5秒；词间间隔5秒</div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">📤 听写内容</div>
+        <div class="option-group">
+            <div id="modeUpload" class="option-btn active">🖼️ 图片上传(AI识别)</div>
+            <div id="modeInput" class="option-btn">✏️ 输入列表</div>
+            <div id="modeGrade" class="option-btn">🎓 按年级生成</div>
+        </div>
+
+        <div id="uploadPanel">
+            <div id="imageUploadArea" class="upload-area">
+                📸 点击上传包含词语的图片<br>
+                <span style="font-size:12px;">支持JPG/PNG，AI自动识别中英文字词</span>
+            </div>
+            <input type="file" id="imageFileInput" accept="image/jpeg,image/png" style="display:none;">
+            <div class="feedback" id="ocrFeedback"></div>
+        </div>
+
+        <div id="inputPanel" class="hidden">
+            <textarea id="wordListInput" rows="3" placeholder="输入单词或词语，用空格、逗号或换行分隔。例如：apple 苹果 beautiful 幸福"></textarea>
+            <button id="parseInputBtn" class="btn btn-secondary">解析列表</button>
+        </div>
+
+        <div id="gradePanel" class="hidden">
+            <div class="grade-select" id="gradeSelectContainer"></div>
+            <button id="generateGradeBtn" class="btn btn-secondary">生成常见词语</button>
+        </div>
+
+        <div id="previewArea" class="word-list-preview hidden">
+            <div style="font-weight:600; margin-bottom:8px;">📋 待听写列表 (<span id="wordCount">0</span>词)</div>
+            <div id="wordTagsContainer"></div>
+            <div id="wordListError" class="feedback" style="color:#dc2626;"></div>
+        </div>
+    </div>
+
+    <div class="card">
+        <div class="card-header">🎧 听写控制</div>
+        <div class="control-bar">
+            <button id="startDictateBtn" class="btn">▶ 开始听写</button>
+            <button id="pauseDictateBtn" class="btn btn-secondary" disabled>⏸️ 暂停</button>
+            <button id="nextDictateBtn" class="btn btn-secondary" disabled>⏭️ 下一个</button>
+            <button id="stopDictateBtn" class="btn btn-secondary" disabled>⏹️ 停止</button>
+        </div>
+        <div id="dictationStatus" class="progress-area hidden">
+            <div id="dictationMessage">准备就绪</div>
+            <div class="dictation-progress" id="progressInfo">— / —</div>
+            <div id="currentWordShow" style="font-weight:600; margin-top:8px;"></div>
+            <div id="extraHint" class="extra-info"></div>
+            <div id="timerInfo" class="feedback"></div>
+        </div>
+    </div>
+
+    <div class="card" id="checkCard">
+        <div class="card-header">✅ AI智能批改</div>
+        <div class="feedback" style="margin-bottom:12px;">上传学生手写听写照片，AI自动对照词语列表批改，找出错误</div>
+        <div id="checkUploadArea" class="upload-check-area disabled">
+            📷 点击上传听写照片<br>
+            <span style="font-size:12px;">请先在上方添加词语列表，再上传学生的听写照片</span>
+        </div>
+        <input type="file" id="checkFileInput" accept="image/jpeg,image/png" style="display:none;">
+        <div class="feedback" id="checkFeedback"></div>
+        <div id="checkResultArea" class="check-result hidden"></div>
+    </div>
+</div>
+
+<script>
+    const API_BASE = window.location.origin;
+
+    let currentLanguage = "english";
+    let currentMode = "upload";
+    let wordItems = [];
+
+    let isDictating = false;
+    let isPaused = false;
+    let currentIdx = -1;
+    let currentRepeat = 0;
+    let countdownInterval = null;
+
+    const langEnglish = document.getElementById('langEnglish');
+    const langChinese = document.getElementById('langChinese');
+    const modeUpload = document.getElementById('modeUpload');
+    const modeInput = document.getElementById('modeInput');
+    const modeGrade = document.getElementById('modeGrade');
+    const uploadPanel = document.getElementById('uploadPanel');
+    const inputPanel = document.getElementById('inputPanel');
+    const gradePanel = document.getElementById('gradePanel');
+    const previewArea = document.getElementById('previewArea');
+    const wordTagsContainer = document.getElementById('wordTagsContainer');
+    const wordCountSpan = document.getElementById('wordCount');
+    const startBtn = document.getElementById('startDictateBtn');
+    const pauseBtn = document.getElementById('pauseDictateBtn');
+    const nextBtn = document.getElementById('nextDictateBtn');
+    const stopBtn = document.getElementById('stopDictateBtn');
+    const dictationStatusDiv = document.getElementById('dictationStatus');
+    const dictationMessage = document.getElementById('dictationMessage');
+    const progressInfo = document.getElementById('progressInfo');
+    const currentWordShow = document.getElementById('currentWordShow');
+    const extraHint = document.getElementById('extraHint');
+    const timerInfo = document.getElementById('timerInfo');
+    const wordListError = document.getElementById('wordListError');
+    const ocrFeedback = document.getElementById('ocrFeedback');
+    const imageUploadArea = document.getElementById('imageUploadArea');
+    const imageFileInput = document.getElementById('imageFileInput');
+    const parseInputBtn = document.getElementById('parseInputBtn');
+    const wordListInput = document.getElementById('wordListInput');
+    const generateGradeBtn = document.getElementById('generateGradeBtn');
+    const gradeSelectContainer = document.getElementById('gradeSelectContainer');
+    const checkUploadArea = document.getElementById('checkUploadArea');
+    const checkFileInput = document.getElementById('checkFileInput');
+    const checkFeedback = document.getElementById('checkFeedback');
+    const checkResultArea = document.getElementById('checkResultArea');
+
+    function buildWordItemsFromRaw(wordsArray) {
+        return wordsArray.map(w => {
+            const text = w.trim();
+            if (!text) return null;
+            return { text, extra: '' };
+        }).filter(item => item !== null);
+    }
+
+    // 调用后端API动态生成年级词库
+    async function getGradeWordList(gradeKey) {
+        const gradeMap = {
+            grade1: '一年级', grade2: '二年级', grade3: '三年级',
+            grade4: '四年级', grade5: '五年级', grade6: '六年级', middle: '初中'
+        };
+        const gradeLabel = gradeMap[gradeKey] || '一年级';
+
+        try {
+            generateGradeBtn.disabled = true;
+            generateGradeBtn.innerText = 'AI生成中...';
+
+            const response = await fetch(`${API_BASE}/api/generate-words`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ grade: gradeKey, language: currentLanguage })
+            });
+
+            const result = await response.json();
+
+            if (result.success && result.words && result.words.length > 0) {
+                ocrFeedback.innerHTML = `✅ AI已生成 ${result.count} 个${gradeLabel}词语`;
+                setTimeout(() => { ocrFeedback.innerHTML = ''; }, 3000);
+                return result.words;
+            } else {
+                ocrFeedback.innerHTML = `❌ 生成失败: ${result.message || '请重试'}`;
+                return [];
+            }
+        } catch (err) {
+            console.error(err);
+            ocrFeedback.innerHTML = `❌ 网络错误: ${err.message}`;
+            return [];
+        } finally {
+            generateGradeBtn.disabled = false;
+            generateGradeBtn.innerText = '生成常见词语';
+        }
+    }
+
+    function renderPreview() {
+        if (!wordItems.length) {
+            previewArea.classList.add('hidden');
+            return;
+        }
+        previewArea.classList.remove('hidden');
+        wordCountSpan.innerText = wordItems.length;
+        wordTagsContainer.innerHTML = '';
+        wordItems.forEach(item => {
+            const badge = document.createElement('span');
+            badge.className = 'word-badge';
+            badge.innerText = item.text;
+            wordTagsContainer.appendChild(badge);
+        });
+    }
+
+    function setWordItems(wordsArray) {
+        stopDictation();
+        wordItems = buildWordItemsFromRaw(wordsArray);
+        renderPreview();
+        if (wordItems.length === 0) wordListError.innerText = '没有有效词语';
+        else wordListError.innerText = '';
+
+        // 更新批改区域状态
+        if (wordItems.length > 0) {
+            checkUploadArea.classList.remove('disabled');
+        } else {
+            checkUploadArea.classList.add('disabled');
+        }
+        checkResultArea.classList.add('hidden');
+        checkFeedback.innerHTML = '';
+    }
+
+    async function uploadAndRecognize(file) {
+        const formData = new FormData();
+        formData.append('image', file);
+        formData.append('language', currentLanguage);
+
+        ocrFeedback.innerHTML = '🤖 通义千问AI识别中，请稍候...';
+        imageUploadArea.classList.add('loading');
+
+        try {
+            const response = await fetch(`${API_BASE}/api/ocr`, {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.success && result.words && result.words.length > 0) {
+                setWordItems(result.words);
+                ocrFeedback.innerHTML = `✅ 识别成功！共 ${result.count} 个词语: ${result.words.slice(0, 5).join(', ')}${result.words.length > 5 ? '...' : ''}`;
+                setTimeout(() => { ocrFeedback.innerHTML = ''; }, 3000);
+            } else {
+                ocrFeedback.innerHTML = `❌ 识别失败: ${result.message || result.error || '请重试'}`;
+            }
+        } catch (err) {
+            console.error(err);
+            ocrFeedback.innerHTML = `❌ 网络错误: ${err.message}。请确保后端已启动`;
+        } finally {
+            imageUploadArea.classList.remove('loading');
+        }
+    }
+
+    function speakWord(text, onEnd) {
+        if (!window.speechSynthesis) { if(onEnd) onEnd(); return; }
+        window.speechSynthesis.cancel();
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.lang = currentLanguage === 'english' ? 'en-US' : 'zh-CN';
+        utterance.rate = 0.85;
+        utterance.onend = onEnd;
+        utterance.onerror = onEnd;
+        window.speechSynthesis.speak(utterance);
+    }
+
+    function startCountdown(seconds, onFinish, label) {
+        if (countdownInterval) clearInterval(countdownInterval);
+        let remain = seconds;
+        timerInfo.innerText = `${label} ${remain} 秒`;
+        countdownInterval = setInterval(() => {
+            if (!isDictating) { clearInterval(countdownInterval); return; }
+            if (isPaused) { clearInterval(countdownInterval); countdownInterval = null; return; }
+            remain--;
+            if (remain >= 0) timerInfo.innerText = `${label} ${remain} 秒`;
+            if (remain < 0) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+                if (onFinish) onFinish();
+            }
+        }, 1000);
+    }
+
+    function startDictationRoutine() {
+        if (!isDictating || currentIdx >= wordItems.length) {
+            if (currentIdx >= wordItems.length) finishDictation();
+            return;
+        }
+        if (isPaused) return; // 暂停中不启动新步骤
+        const item = wordItems[currentIdx];
+        progressInfo.innerText = `${currentIdx+1}/${wordItems.length}`;
+        extraHint.innerText = '';
+
+        if (currentRepeat === 0) {
+            // 第一遍：读词语
+            currentWordShow.innerText = `📣 ${item.text}`;
+            dictationMessage.innerText = `第${currentIdx+1}个词语 — 朗读`;
+            speakWord(item.text, () => {
+                if (!isDictating) return;
+                startCountdown(5, () => {
+                    if (!isDictating) return;
+                    currentRepeat = 1;
+                    startDictationRoutine();
+                }, '⏰ 重复倒计时');
+            });
+        } else {
+            // 第二遍：重复读词语
+            currentWordShow.innerText = `🔁 ${item.text}`;
+            dictationMessage.innerText = `第${currentIdx+1}个词语 — 重复`;
+            speakWord(item.text, () => {
+                if (!isDictating) return;
+                startCountdown(5, () => {
+                    if (!isDictating) return;
+                    currentIdx++;
+                    currentRepeat = 0;
+                    startDictationRoutine();
+                }, '⏰ 下一个倒计时');
+            });
+        }
+    }
+
+    // 按钮点击闪烁反馈
+    function flashBtn(btn) {
+        btn.classList.add('btn-pressed');
+        setTimeout(() => btn.classList.remove('btn-pressed'), 200);
+    }
+
+    function beginDictation() {
+        if (wordItems.length === 0) { alert('请先添加词语'); return; }
+        if (isDictating) stopDictation();
+        isDictating = true;
+        isPaused = false;
+        currentIdx = 0;
+        currentRepeat = 0;
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        dictationStatusDiv.classList.remove('hidden');
+        startBtn.disabled = true;
+        pauseBtn.disabled = false;
+        pauseBtn.innerText = '⏸️ 暂停';
+        nextBtn.disabled = false;
+        stopBtn.disabled = false;
+        flashBtn(startBtn);
+        startDictationRoutine();
+    }
+
+    function pauseDictation() {
+        if (!isDictating) return;
+        isPaused = !isPaused;
+        if (isPaused) {
+            // 暂停：停掉语音和倒计时
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (countdownInterval) {
+                clearInterval(countdownInterval);
+                countdownInterval = null;
+            }
+            pauseBtn.innerText = '▶ 继续';
+            dictationMessage.innerText = '⏸️ 已暂停';
+        } else {
+            // 继续：重新朗读当前词语，重启倒计时
+            pauseBtn.innerText = '⏸️ 暂停';
+            dictationMessage.innerText = '已继续';
+            // 从当前步骤重新开始
+            startDictationRoutine();
+        }
+        flashBtn(pauseBtn);
+    }
+
+    function skipToNext() {
+        if (!isDictating) return;
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (countdownInterval) {
+            clearInterval(countdownInterval);
+            countdownInterval = null;
+        }
+        currentIdx++;
+        currentRepeat = 0;
+        flashBtn(nextBtn);
+        startDictationRoutine();
+    }
+
+    function stopDictation() {
+        if (window.speechSynthesis) window.speechSynthesis.cancel();
+        if (countdownInterval) clearInterval(countdownInterval);
+        isDictating = false;
+        isPaused = false;
+        pauseRemaining = 0;
+        startBtn.disabled = false;
+        startBtn.innerText = '▶ 开始听写';
+        pauseBtn.disabled = true;
+        pauseBtn.innerText = '⏸️ 暂停';
+        nextBtn.disabled = true;
+        stopBtn.disabled = true;
+        dictationMessage.innerText = '已停止';
+    }
+
+    function finishDictation() {
+        stopDictation();
+        dictationMessage.innerText = '🎉 听写完成！';
+        progressInfo.innerText = `${wordItems.length}/${wordItems.length}`;
+    }
+
+    function updateLanguageUI() {
+        if (currentLanguage === 'english') {
+            langEnglish.classList.add('active');
+            langChinese.classList.remove('active');
+        } else {
+            langChinese.classList.add('active');
+            langEnglish.classList.remove('active');
+        }
+        stopDictation();
+        if (wordItems.length) setWordItems(wordItems.map(i => i.text));
+    }
+
+    function updateModeUI() {
+        uploadPanel.classList.add('hidden');
+        inputPanel.classList.add('hidden');
+        gradePanel.classList.add('hidden');
+        if (currentMode === 'upload') uploadPanel.classList.remove('hidden');
+        if (currentMode === 'input') inputPanel.classList.remove('hidden');
+        if (currentMode === 'grade') gradePanel.classList.remove('hidden');
+        // 修复模式按钮高亮
+        modeUpload.classList.toggle('active', currentMode === 'upload');
+        modeInput.classList.toggle('active', currentMode === 'input');
+        modeGrade.classList.toggle('active', currentMode === 'grade');
+        stopDictation();
+        wordItems = [];
+        renderPreview();
+    }
+
+    function initGradeButtons() {
+        const grades = [
+            { key: 'grade1', label: '一年级' }, { key: 'grade2', label: '二年级' },
+            { key: 'grade3', label: '三年级' }, { key: 'grade4', label: '四年级' },
+            { key: 'grade5', label: '五年级' }, { key: 'grade6', label: '六年级' },
+            { key: 'middle', label: '初中' }
+        ];
+        gradeSelectContainer.innerHTML = '';
+        grades.forEach(g => {
+            const chip = document.createElement('div');
+            chip.className = 'grade-chip';
+            if (g.key === 'grade1') chip.classList.add('active');
+            chip.innerText = g.label;
+            chip.dataset.key = g.key;
+            chip.onclick = () => {
+                document.querySelectorAll('.grade-chip').forEach(c => c.classList.remove('active'));
+                chip.classList.add('active');
+                gradeSelectContainer.dataset.selected = g.key;
+            };
+            gradeSelectContainer.appendChild(chip);
+        });
+        gradeSelectContainer.dataset.selected = 'grade1';
+    }
+
+    langEnglish.onclick = () => { flashBtn(langEnglish); currentLanguage = 'english'; updateLanguageUI(); };
+    langChinese.onclick = () => { flashBtn(langChinese); currentLanguage = 'chinese'; updateLanguageUI(); };
+    modeUpload.onclick = () => { flashBtn(modeUpload); currentMode = 'upload'; updateModeUI(); };
+    modeInput.onclick = () => { flashBtn(modeInput); currentMode = 'input'; updateModeUI(); };
+    modeGrade.onclick = () => { flashBtn(modeGrade); currentMode = 'grade'; updateModeUI(); };
+
+    imageUploadArea.onclick = () => imageFileInput.click();
+    imageFileInput.onchange = (e) => { if(e.target.files[0]) uploadAndRecognize(e.target.files[0]); e.target.value = ''; };
+
+    parseInputBtn.onclick = () => {
+        flashBtn(parseInputBtn);
+        const raw = wordListInput.value;
+        const words = raw.split(/[\s,，、\n]+/).filter(w => w.trim());
+        setWordItems(words);
+    };
+
+    generateGradeBtn.onclick = async () => {
+        const grade = gradeSelectContainer.dataset.selected || 'grade1';
+        const words = await getGradeWordList(grade);
+        if (words && words.length > 0) {
+            setWordItems(words);
+        }
+    };
+
+    startBtn.onclick = beginDictation;
+    pauseBtn.onclick = pauseDictation;
+    nextBtn.onclick = skipToNext;
+    stopBtn.onclick = stopDictation;
+
+    // ========== 批改功能 ==========
+    checkUploadArea.onclick = () => {
+        if (wordItems.length === 0) return;
+        checkFileInput.click();
+    };
+    checkFileInput.onchange = (e) => {
+        if (e.target.files[0]) uploadAndCheck(e.target.files[0]);
+        e.target.value = '';
+    };
+
+    async function uploadAndCheck(file) {
+        checkFeedback.innerHTML = '🤖 AI正在批改中，请稍候...';
+        checkUploadArea.classList.add('loading');
+        checkResultArea.classList.add('hidden');
+
+        try {
+            const formData = new FormData();
+            formData.append('image', file);
+            formData.append('standard_words', JSON.stringify(wordItems.map(w => w.text)));
+            formData.append('language', currentLanguage);
+
+            const response = await fetch(`${API_BASE}/api/check`, {
+                method: 'POST',
+                body: formData
+            });
+
+            const result = await response.json();
+
+            if (result.success) {
+                renderCheckResult(result);
+            } else {
+                checkFeedback.innerHTML = `❌ 批改失败: ${result.error || '请重试'}`;
+            }
+        } catch (err) {
+            console.error(err);
+            checkFeedback.innerHTML = `❌ 网络错误: ${err.message}`;
+        } finally {
+            checkUploadArea.classList.remove('loading');
+        }
+    }
+
+    function renderCheckResult(result) {
+        let html = '';
+
+        // 过滤：前端兜底，把"正确"的从 errors 里去掉
+        const realErrors = (result.errors || []).filter(err => {
+            const type = (err.error_type || err.type || '').trim();
+            const wrote = (err.student_wrote || '').trim();
+            const word = (err.word || '').trim();
+            if (type === '正确' || type === 'correct' || type === '无错误') return false;
+            if (wrote && word && wrote === word) return false;
+            return true;
+        });
+
+        const displayWrong = realErrors.length;
+
+        // 统计栏
+        html += '<div class="check-summary">';
+        html += `<div class="check-stat total"><div class="num">${result.total}</div><div class="label">总词数</div></div>`;
+        html += `<div class="check-stat correct-stat"><div class="num">${result.total - displayWrong}</div><div class="label">正确</div></div>`;
+        html += `<div class="check-stat wrong-stat"><div class="num">${displayWrong}</div><div class="label">错误</div></div>`;
+        html += '</div>';
+
+        // 错误列表
+        if (displayWrong > 0) {
+            html += '<div style="font-weight:600; margin-bottom:8px; color:#dc2626;">❌ 错误词语：</div>';
+            result.errors.forEach(err => {
+                html += `<div class="error-item">`;
+                html += `<span class="correct-word">${err.word}</span>`;
+                const errType = err.error_type || err.type;
+                if (errType) html += `<span class="error-type">${errType}</span>`;
+                html += `<div class="student-wrote">学生写的: ${err.student_wrote || '看不清'}</div>`;
+                html += `</div>`;
+            });
+            checkFeedback.innerHTML = `📝 共 ${result.errors.length} 个词语需要订正`;
+        } else {
+            html += '<div class="all-correct">🎉 全部正确！太棒了！</div>';
+            checkFeedback.innerHTML = '✅ 批改完成';
+        }
+
+        checkResultArea.innerHTML = html;
+        checkResultArea.classList.remove('hidden');
+    }
+
+    initGradeButtons();
+    updateLanguageUI();
+    updateModeUI();
+</script>
+</body>
+</html>
