@@ -489,8 +489,17 @@
             const result = await response.json();
 
             if (result.success && result.words && result.words.length > 0) {
-                setWordItems(result.words);
-                ocrFeedback.innerHTML = `✅ 识别成功！共 ${result.count} 个${modeLabel}: ${result.words.slice(0, 5).join(', ')}${result.words.length > 5 ? '...' : ''}`;
+                let items = result.words;
+                // 句子模式：按逗号句号进一步拆分
+                if (ocrMode === 'sentence') {
+                    items = items.flatMap(line => {
+                        // 按逗号、句号、分号、问号、感叹号、换行拆分
+                        const parts = line.replace(/[。？！\n]/g, '|').replace(/[,，;；]/g, '|').split('|');
+                        return parts.map(s => s.trim()).filter(s => s.length > 2);
+                    });
+                }
+                setWordItems(items);
+                ocrFeedback.innerHTML = `✅ 识别成功！共 ${items.length} 个${modeLabel}: ${items.slice(0, 5).join(', ')}${items.length > 5 ? '...' : ''}`;
                 setTimeout(() => { ocrFeedback.innerHTML = ''; }, 3000);
             } else {
                 ocrFeedback.innerHTML = `❌ 识别失败: ${result.message || result.error || '请重试'}`;
