@@ -149,18 +149,30 @@ app.post('/api/ocr', upload.single('image'), async (req, res) => {
         imagePath = req.file.path;
         const imageBase64 = fs.readFileSync(imagePath).toString('base64');
         const language = req.body.language || 'auto';
+        const mode = req.body.mode || 'word'; // 'word' 或 'sentence'
 
-        const prompt = language === 'english'
-            ? 'Please identify all English words in this image. Return only the words, one per line, in the same order as they appear in the image (left to right, top to bottom). No numbering, no explanation.'
-            : '请识别这张图片中的所有中文词语。只返回词语列表，每行一个词语，按图片中从左到右、从上到下的顺序排列。不要有序号、不要有说明。';
+        let prompt;
+        if (mode === 'sentence') {
+            // 句子模式：提取完整句子
+            if (language === 'english') {
+                prompt = 'Identify all English sentences in this image. Return each complete sentence on its own line, preserving the original text exactly. Order them as they appear (left to right, top to bottom). No numbering, no explanation. Example: "Pay by cash, credit card or check."';
+            } else {
+                prompt = '请识别这张图片中的所有中文句子。每行返回一个完整句子，保持原文不变。按图片中从左到右、从上到下的顺序排列。不要有序号、不要有说明。例如：冬天来了，春天还会远吗？';
+            }
+        } else {
+            // 词语模式（原逻辑）
+            prompt = language === 'english'
+                ? 'Please identify all English words in this image. Return only the words, one per line, in the same order as they appear in the image (left to right, top to bottom). No numbering, no explanation.'
+                : '请识别这张图片中的所有中文词语。只返回词语列表，每行一个词语，按图片中从左到右、从上到下的顺序排列。不要有序号、不要有说明。';
+        }
 
         const content = await callLLM(prompt, imageBase64);
-        const words = content.split('\n')
+        const lines = content.split('\n')
             .map(line => line.trim())
             .filter(line => line.length > 0 && !line.includes('图片') && !line.includes('识别') && !line.match(/^\d/));
 
         fs.unlinkSync(imagePath);
-        res.json({ success: true, words: words, count: words.length });
+        res.json({ success: true, words: lines, count: lines.length });
 
     } catch (error) {
         if (imagePath && fs.existsSync(imagePath)) fs.unlinkSync(imagePath);

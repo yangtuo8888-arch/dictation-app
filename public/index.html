@@ -240,6 +240,25 @@
             opacity: 0.4;
             pointer-events: none;
         }
+        .ocr-mode-switch {
+            display: flex;
+            gap: 8px;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
+        .ocr-mode-btn {
+            padding: 6px 20px;
+            border-radius: 40px;
+            border: 1.5px solid #e2e8f0;
+            background: #f8fafc;
+            font-size: 0.85rem;
+            cursor: pointer;
+        }
+        .ocr-mode-btn.active {
+            background: #3b82f6;
+            border-color: #3b82f6;
+            color: white;
+        }
     </style>
 </head>
 <body>
@@ -250,7 +269,7 @@
             <div id="langEnglish" class="option-btn active">🇬🇧 英语听写</div>
             <div id="langChinese" class="option-btn">🇨🇳 中文听写</div>
         </div>
-        <div class="feedback">✨ 每个词语朗读两遍，间隔5秒；词间间隔5秒</div>
+        <div class="feedback">✨ 每个条目朗读两遍，间隔5秒 | AI图片识别支持词语和完整句子</div>
     </div>
 
     <div class="card">
@@ -262,9 +281,13 @@
         </div>
 
         <div id="uploadPanel">
+            <div class="ocr-mode-switch">
+                <div id="ocrModeWord" class="ocr-mode-btn active">📝 识别为词语</div>
+                <div id="ocrModeSentence" class="ocr-mode-btn">📄 识别为句子</div>
+            </div>
             <div id="imageUploadArea" class="upload-area">
-                📸 点击上传包含词语的图片<br>
-                <span style="font-size:12px;">支持JPG/PNG，AI自动识别中英文字词</span>
+                📸 点击上传包含文字内容的图片<br>
+                <span style="font-size:12px;">支持JPG/PNG，AI自动识别</span>
             </div>
             <input type="file" id="imageFileInput" accept="image/jpeg,image/png" style="display:none;">
             <div class="feedback" id="ocrFeedback"></div>
@@ -322,6 +345,7 @@
 
     let currentLanguage = "english";
     let currentMode = "upload";
+    let ocrMode = "word"; // 'word' 或 'sentence'
     let wordItems = [];
 
     let isDictating = false;
@@ -363,6 +387,8 @@
     const checkFileInput = document.getElementById('checkFileInput');
     const checkFeedback = document.getElementById('checkFeedback');
     const checkResultArea = document.getElementById('checkResultArea');
+    const ocrModeWord = document.getElementById('ocrModeWord');
+    const ocrModeSentence = document.getElementById('ocrModeSentence');
 
     function buildWordItemsFromRaw(wordsArray) {
         return wordsArray.map(w => {
@@ -416,7 +442,8 @@
             return;
         }
         previewArea.classList.remove('hidden');
-        wordCountSpan.innerText = wordItems.length;
+        const unitLabel = ocrMode === 'sentence' ? '句' : '词';
+        wordCountSpan.innerText = wordItems.length + unitLabel;
         wordTagsContainer.innerHTML = '';
         wordItems.forEach(item => {
             const badge = document.createElement('span');
@@ -447,8 +474,10 @@
         const formData = new FormData();
         formData.append('image', file);
         formData.append('language', currentLanguage);
+        formData.append('mode', ocrMode);
 
-        ocrFeedback.innerHTML = '🤖 通义千问AI识别中，请稍候...';
+        const modeLabel = ocrMode === 'sentence' ? '句子' : '词语';
+        ocrFeedback.innerHTML = `🤖 通义千问AI识别${modeLabel}中，请稍候...`;
         imageUploadArea.classList.add('loading');
 
         try {
@@ -461,7 +490,7 @@
 
             if (result.success && result.words && result.words.length > 0) {
                 setWordItems(result.words);
-                ocrFeedback.innerHTML = `✅ 识别成功！共 ${result.count} 个词语: ${result.words.slice(0, 5).join(', ')}${result.words.length > 5 ? '...' : ''}`;
+                ocrFeedback.innerHTML = `✅ 识别成功！共 ${result.count} 个${modeLabel}: ${result.words.slice(0, 5).join(', ')}${result.words.length > 5 ? '...' : ''}`;
                 setTimeout(() => { ocrFeedback.innerHTML = ''; }, 3000);
             } else {
                 ocrFeedback.innerHTML = `❌ 识别失败: ${result.message || result.error || '请重试'}`;
@@ -677,6 +706,23 @@
     modeUpload.onclick = () => { flashBtn(modeUpload); currentMode = 'upload'; updateModeUI(); };
     modeInput.onclick = () => { flashBtn(modeInput); currentMode = 'input'; updateModeUI(); };
     modeGrade.onclick = () => { flashBtn(modeGrade); currentMode = 'grade'; updateModeUI(); };
+
+    // OCR识别模式切换
+    ocrModeWord.onclick = () => {
+        flashBtn(ocrModeWord);
+        ocrMode = 'word';
+        ocrModeWord.classList.add('active');
+        ocrModeSentence.classList.remove('active');
+        // 更新上传提示文字
+        imageUploadArea.innerHTML = '📸 点击上传包含文字内容的图片<br><span style="font-size:12px;">AI自动识别其中的词语，用于逐词听写</span>';
+    };
+    ocrModeSentence.onclick = () => {
+        flashBtn(ocrModeSentence);
+        ocrMode = 'sentence';
+        ocrModeSentence.classList.add('active');
+        ocrModeWord.classList.remove('active');
+        imageUploadArea.innerHTML = '📄 点击上传包含句子的图片<br><span style="font-size:12px;">AI自动识别完整句子，用于整句听写</span>';
+    };
 
     imageUploadArea.onclick = () => imageFileInput.click();
     imageFileInput.onchange = (e) => { if(e.target.files[0]) uploadAndRecognize(e.target.files[0]); e.target.value = ''; };
